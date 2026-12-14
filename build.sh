@@ -18,7 +18,7 @@ test -s out/build/index.html
 grep -q 'https://swing.sajiid.me' out/build/index.html
 mkdir -p ../release/{out,scripts}
 cp -R out/build ../release/out/
-cp -R worker package.json ../release/
+cp -R worker src package.json ../release/
 cp scripts/serve.mjs ../release/scripts/
 cp ../render.yaml ../release/
 cp LICENSE* ../release/
