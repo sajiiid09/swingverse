@@ -3,6 +3,10 @@ set -euo pipefail
 for file in package.json package-lock.json vite.config.js scripts/serve.mjs worker/index.js; do
   test -s "game/$file" || { echo "Missing game/$file. Supply a complete source project."; exit 1; }
 done
+if [ -s public-inputs/pack.bin ]; then
+  mkdir -p game/out
+  cp -R public-inputs/pack.bin public-inputs/people game/out/
+fi
 cd game
 if [ ! -s out/pack.bin ] && [ ! -s out/scans/Carla.glb ]; then
   echo "Missing prepared pack or character models."

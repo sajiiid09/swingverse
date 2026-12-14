@@ -3,3 +3,8 @@ node_modules/
 .DS_Store
 .env*
 /release/
+game/out/
+*.fbx
+*.FBX
+*.glb
+*.zip

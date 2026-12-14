@@ -12,11 +12,11 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           bash -n build.sh
-          if [ ! -f game/package.json ]; then
-            echo "::warning::Source project missing. Release skipped."
+          if [ ! -f game/package.json ] || [ ! -s public-inputs/pack.bin ]; then
+            echo "::warning::Source or prepared pack missing. Release skipped."
           fi
       - id: inputs
-        run: echo "ready=${{ hashFiles('game/package.json') != '' }}" >> "$GITHUB_OUTPUT"
+        run: echo "ready=${{ hashFiles('game/package.json') != '' && hashFiles('public-inputs/pack.bin') != '' }}" >> "$GITHUB_OUTPUT"
     outputs:
       ready: ${{ steps.inputs.outputs.ready }}
   build:
