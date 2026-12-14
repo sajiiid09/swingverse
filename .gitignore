@@ -1,0 +1,5 @@
+/swing.earthtojake.com/
+node_modules/
+.DS_Store
+.env*
+/release/

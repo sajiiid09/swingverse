@@ -1,0 +1,63 @@
+name: Build for Render
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          bash -n build.sh
+          if [ ! -f game/package.json ]; then
+            echo "::warning::Source project missing. Release skipped."
+          fi
+      - id: inputs
+        run: echo "ready=${{ hashFiles('game/package.json') != '' }}" >> "$GITHUB_OUTPUT"
+    outputs:
+      ready: ${{ steps.inputs.outputs.ready }}
+  build:
+    needs: check
+    if: needs.check.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime
+          path: release/
+  publish:
+    needs: build
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: runtime
+          path: release/
+      - run: |
+          if git show-ref --verify --quiet refs/remotes/origin/release; then
+            git worktree add -b release ../runtime origin/release
+          else
+            git worktree add --orphan -b release ../runtime
+          fi
+          rsync -a --delete --exclude=.git release/ ../runtime/
+          cd ../runtime
+          git add -A
+          git diff --cached --quiet && exit 0
+          git -c user.name=Actions -c user.email=actions@users.noreply.github.com commit -m "Build $GITHUB_SHA"
+          git push origin HEAD:release

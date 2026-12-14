@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: swing-sajiid
+    runtime: node
+    plan: free
+    branch: release
+    domains:
+      - swing.sajiid.me
+    buildCommand: node --check scripts/serve.mjs
+    startCommand: node scripts/serve.mjs --build build
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "24.14.0"
+      - key: HOST
+        value: "0.0.0.0"
