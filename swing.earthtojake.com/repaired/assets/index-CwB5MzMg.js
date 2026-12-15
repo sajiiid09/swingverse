@@ -209599,7 +209599,7 @@ function JIo(t) {
             for (let c1 = 0; c1 < 7; ++c1) {
                 c.subVectors(N, i);
                 const O = c.length();
-                if ((O < 3 || $ * c.x + _ * c.z < -8) && (Y = !0), r.y -= 23.5 * U, !Y) {
+                if ((O < 3 || $ * c.x + _ * c.z < -8) && (Y = !0), r.y -= 28 * U, !Y) {
                     c.multiplyScalar(1 / O), r.x += B * $, r.z += B * _;
                     const J = r.dot(c),
                         r1 = Math.min(1, Math.max(0, c.y * 2)) * 10,
@@ -209746,7 +209746,7 @@ function tTo(t, o, e, n, s) {
     }
 
     function $(j = 0) {
-        S(), s.anchor && (x = s.anchor, m = -s.hand), j <= .31 && u.set(0, 0, 0), g = j, s.hand = 0, s.tension = 0, s.anchor = null, h = L = 0
+        S(), s.pull=0, s.anchor && (x = s.anchor, m = -s.hand), j <= .31 && u.set(0, 0, 0), g = j, s.hand = 0, s.tension = 0, s.anchor = null, h = L = 0
     }
 
     function _(j, Q, D, H) {
@@ -209760,7 +209760,7 @@ function tTo(t, o, e, n, s) {
 
     function I() {
         const j = n.length();
-        h = L5(j, 51, 80), n.y < -49 && h > 0 && s.catchAge > .68 && (s.catchSpeed = j, s.catchAge = 0)
+        s.pullSpent=false, s.pull=0, h = L5(j, 51, 80), n.y < -49 && h > 0 && s.catchAge > .68 && (s.catchSpeed = j, s.catchAge = 0)
     }
 
     function A(j, Q) {
@@ -209783,15 +209783,20 @@ function tTo(t, o, e, n, s) {
             r1 = G * (Q ? (2 + .1 * Math.min(D, 60)) * (1 - .6 * O) : 2.5 + .075 * Math.min(D, 60)) * (1 - Y),
             W = Q && J > 0 && H >= 3;
         !W && r1 > 0 && D > 1 && n.multiplyScalar(1 + r1 / D);
-        const t1 = (D + r1) * Math.sin(F + J),
-            a1 = (D + r1) * Math.cos(F + J),
+        // Predict the same launch angle used by the trajectory and clearance checks.
+        const pump = Q ? N * L5(F, -.34, .12) * (1 - L5(F, .52, .94)) : 0;
+        const angle = J + (.205 + (s.pull>0 ? .115 : 0)) * pump;
+        const t1 = (D + r1) * Math.sin(F + angle),
+            a1 = (D + r1) * Math.cos(F + angle),
             l1 = s.age;
         if ($(Q ? 0 : R(j, t1, a1 / Math.max(.001, H))), U > 0 && (s.releaseRise = Math.max(0, t1)), l1 > .3 || N > 0) {
             s.releaseQuality = G, s.releaseAge = 0;
             const i1 = (G - .42) * .46;
             s.flow = i1 > 0 ? Math.max(s.flow, Math.min(Q ? 1 : .35, s.flow + i1)) : Math.max(0, s.flow + i1)
         }
-        M = J, v = W ? Math.max(0, r1) : 0, y = .145 + .032 * Y, w = 0
+        // Convert tangential speed into height on a loaded release. Releasing
+        // while descending keeps the dive; the angle change never adds energy.
+        M = angle, v = W ? Math.max(0, r1) : 0, y = .185 + .032 * Y, w = 0
     }
 
     function P(j) {
@@ -209844,11 +209849,16 @@ function tTo(t, o, e, n, s) {
             age: G
         } = s;
         r.copy(e).y += 1.28, c.subVectors(B, r);
+        const incomingSpeed = n.length();
         const Y = c.dot(l),
             K = c.length();
         if (K < 4 || c.y < .95 || !a(r, B)) return !1;
         const c1 = Math.hypot(n.x, n.z),
             O = N || U;
+        // An active forward push carries through the arc instead of stalling
+        // directly under the tether. With no directional input you can pendulum.
+        if (!O && G > .46 && D > .62 && l.dot(Q) > .55 && Y < -5 &&
+            n.y > 14 && n.dot(l) < .44 * n.length() && s.tension > .16) return false;
         if (U && !N && (G > .23 && D > .6 && l.dot(Q) < -.25 || G > .35 && (Y < -DS(.43 * c1, 8, 19) || G > 3.4 || n.dot(l) < 0 && G > 1))) return !1;
         !O && !k && G > .35 && n.dot(l) < 0 && (k = !0);
         const J = O ? 1 : k ? 0 : 1 - L5(-Y / K, .38, .7);
@@ -209863,7 +209873,7 @@ function tTo(t, o, e, n, s) {
                 const nt = n.dot(f);
                 n.addScaledVector(f, Math.sign(nt) * 2.4 * L5(Math.abs(nt), 1, 6) * t1 * j)
             } else n.addScaledVector(f, a1 * J * t1 * j);
-        const l1 = .52,
+        const l1 = .56,
             i1 = o.below(e.x + l1 * n.x, e.y + 10, e.z + l1 * n.z),
             k1 = o.below(e.x, e.y + 1, e.z),
             v1 = Math.max(i1 ?.y ?? -20, k1 ?.y ?? -20),
@@ -209885,19 +209895,34 @@ function tTo(t, o, e, n, s) {
                 const D1 = (1 - Math.exp(-j * 9)) * qt * t1;
                 n.addScaledVector(c, -S1 * D1), n.multiplyScalar(nt / Math.max(1, n.length()))
             }
-            const B1 = n.y < 0 ?.6 + .25 * z() : -.16 * L5(n.y, 0, 9);
-            n.y -= 23.5 * B1 * J * t1 * j * (1 - Z)
+            const B1 = n.y < 0 ?.54 + .22 * z() : -.16 * L5(n.y, 0, 9);
+            n.y -= 26 * B1 * J * t1 * j * (1 - Z)
         }
         const I1 = O ? (H ? 19 : 11) - DS(F, -.82, .84) * 6 + Math.max(0, -F) * 6 : (H ? 3.4 : 1.8) + Math.max(0, -F) * 13,
             st = Math.max(I1 + (31 - I1) * Z, 38 * n1),
             L1 = O ? (H ? 34 : 25) * t1 : st * y1 * L5(Y, -12, 5) * t1;
         p = Math.max(3, K - .75, Math.min(p, K) - L1 * j);
+        // A single short pull per catch, strongest near the low point.
+        // Shortening the line increases angular speed; never thrust through a roof.
+        if (H && !O && !s.pullSpent && G > .1 && c.y > .31 && s.tension > .1 &&
+            n.y > -28 && n.y < 12 && K > 8 && !Z && !n1) {
+            s.pullSpent=true;
+            s.pull=.24;
+        }
+        if (s.pull > 0) {
+            const step=Math.min(j,s.pull);
+            const force=Math.sin(Math.PI*s.pull/.24) * (1-L5(n.length(),62,92));
+            p=Math.max(3,p-step*10*force);
+            f.copy(n).addScaledVector(c,-n.dot(c));
+            if(f.lengthSq()>16)n.addScaledVector(f.normalize(),step*31*force);
+            s.pull-=step;
+        }
         const T1 = n.dot(c),
             N1 = Math.max(0, n.lengthSq() - T1 * T1),
             _1 = Math.sqrt(Math.max(0, p * p - N1 * j * j)),
             H1 = Math.min(H ? 175 : 150, 84 + N1 / K),
             wt = n.y < 0 ? Math.min(1400, n.y * n.y / Math.max(4, s.clearance - 7)) : 0,
-            It = H1 + h * (Math.max(260 + N1 / K, wt) - H1),
+            It = H1 + h * (Math.max(198 + N1 / K, wt) - H1),
             yt = DS((K - _1) / j - T1, 0, j * It) * t1,
             Jt = -yt * (2 * T1 + yt);
         if (n.addScaledVector(c, yt), h && Jt > 0 && n.y < 0 && !N && !U) {
@@ -209914,9 +209939,14 @@ function tTo(t, o, e, n, s) {
                 f.set(-Q.z, 0, Q.x), f.addScaledVector(c, -f.dot(c));
                 const qt = (DS(nt, -lt, lt) - nt) / Math.max(.06, f.lengthSq()),
                     B1 = L5(n.dot(Q) / Math.max(1, Math.hypot(n.x, n.z)), .72, .96),
-                    D1 = (O ? 150 + h * 230 : 38 + 112 * B1 + h * 230) * j;
+                    D1 = (O ? 122 + h * 230 : 32 + 85 * B1 + h * 230) * j;
                 n.addScaledVector(f, DS(qt, -D1, D1) * D)
             }
+        }
+        // Don't let repeated steering corrections inject speed during hard catches.
+        if (!O && !Z && !n1 && incomingSpeed>42) {
+            const allowed=incomingSpeed+j*((H?6:3)+Math.max(0,-n.y)*14/incomingSpeed+(s.pull>0?31:0));
+            if(n.lengthSq()>allowed*allowed)n.setLength(allowed);
         }
         const $1 = DS((yt / j + L1) * .022, 0, 1);
         return s.tension += ($1 - s.tension) * (1 - Math.exp(-j * 14)), L = Math.max(s.tension, L - j * 1.4), !0
@@ -211068,8 +211098,8 @@ const Kv = 23.5,
     gTo = .66,
     MTo = 9,
     vTo = 17,
-    yTo = 13,
-    wTo = .8,
+    yTo = 11,
+    wTo = .68,
     M51 = {
         wait: .3,
         most: 1.5,
@@ -211487,7 +211517,9 @@ function LTo(t) {
         J1 && w.approach(_, V1.run, z1) && ho("swing"), J1 && !m.anchor && (A.set(c.x, 0, c.z).normalize(), z1 > .05 || Pc(c) < 3 ? A.copy(_) : A.lerp(_, .28).normalize(), y.attach(w1, A, mt, V1.run) && (ho("swing"), k.restore()));
         const tt = !m.anchor && !Qt && m.releaseAge < 2.4 ? m.releaseQuality * (1 - wi.smoothstep(Math.abs(c.y), 1.5, 7.5)) : 0;
         m.hang = tt;
-        const xt = Qt ? Kv * 2.15 : Kv * (1 - .5 * tt),
+        // Stronger pull into the trough. Ease near the apex only on well timed releases.
+        const descent = wi.smoothstep(-c.y, 0, 14);
+        const xt = Qt ? 54 : m.anchor ? 28 : (Kv + 5.5 * descent) * (1 - .39 * tt),
             ht = !m.anchor && !f1 && c.y < -29,
             G1 = Qt ? 108 : 105,
             fo = ht ? Jv((c.y * c.y - 900) / (G1 * G1 - 900), 0, 1) : 0;
@@ -212230,7 +212262,7 @@ function VTo(t, o, e = {}) {
             Ct = z0(v5, 8, 17.4) * (1 - p) * (u6 ? 0 : 1),
             Gt = T1 * (1 - Kt),
             zo = 1 - Kt,
-            f0 = c + (.98 * zo + fo * 1.31) * p + .28 * x * zo + .19 * Kt + .4 * Ct - .5 * Gt + .4 * L1 * zo,
+            f0 = c + (.58 * zo + fo * 1.12) * p + .28 * x * zo + .19 * Kt + .4 * Ct - .5 * Gt + .4 * L1 * zo,
             e0 = k1 * v1,
             y0 = .58 * e0 * z0(c, 2.7, 4.38),
             pe = kn(c - .52 * e0, f0 - t3(f0 - 3.47 + 1.34 * e0, 1.61 + 1.26 * e0) * (.62 * k1 + .38 * v1)) - y0,
@@ -214225,45 +214257,10 @@ function XAo(t) {
 }
 const ff = 1 / 60;
 
-function silkActor(){
- const root=new DM, body=new DM, geo=new kB(1,16,12), feet=[new V,new V], wrists=[new V,new V], eyes=new V;
- root.add(body);
- const shell=0x241642, silk=0x36ecd2, plate=0x643d9a;
- function pod(parent,x,y,z,w,h,d,color){
-  const mesh=new H0(geo,new ix({color}));mesh.position.set(x,y,z);mesh.scale.set(w,h,d);parent.add(mesh);return mesh
- }
- pod(body,0,1.16,0,.235,.365,.155,shell);
- pod(body,0,1.61,0,.185,.218,.182,plate);
- pod(body,0,1.62,.065,.19,.085,.138,silk);
- pod(body,0,1.22,-.147,.043,.081,.022,silk);
- const limbs=[];
- for(let i=0;i<2;i++){
-  let s=i?-1:1;
-  for(let k=0;k<4;k++)pod(body,s*.084,1.22+(k-1.5)*.05,-.14,.066,.009,.011,silk).rotation.z=s*(k-1.5)*.44;
-  function joint(parent,x,y,z,len,width,color){
-   const pivot=new DM;parent.add(pivot);pivot.position.set(x,y,z);
-   pod(pivot,0,-len/2,0,width,len*.61,width,color);return pivot
-  }
-  const arm=joint(body,s*.241,1.36,0,.33,.079,plate),fore=joint(arm,0,-.33,0,.32,.067,shell);
-  pod(fore,0,-.32,0,.064,.08,.066,silk);
-  const leg=joint(body,s*.113,.905,0,.423,.106,shell),shin=joint(leg,0,-.423,0,.4,.079,plate);
-  pod(shin,0,-.405,.045,.085,.066,.15,shell);
-  limbs.push({arm,fore,leg,shin,s})
- }
- return {root,feet,wrists,eyes,pace:{peak:0},wear(){},update(time,dt,speed,reset,a){
-  this.action=a;feet.contact=['ground','land'].includes(a.mode);this.pace.peak=Math.min(1,speed/15);
-  const airborne=!feet.contact;
-  body.rotation.x=airborne?.32:0;body.position.z=-body.rotation.x;
-  for(const [i,{arm,fore,leg,shin,s}] of limbs.entries()){
-   const stride=s*Math.sin(time*11)*Math.min(1,speed/6),grip=a.hand===s&&a.anchor;
-   arm.rotation.set(grip?-2.83:airborne?.63:stride*.74,0,s*(grip?.32:airborne?1.07:.14));
-   fore.rotation.x=grip?-.14:-.5;
-   leg.rotation.x=airborne?-.42+s*.56:-stride*.79;
-   shin.rotation.x=airborne?.91:Math.max(0,stride)*.87;
-   fore.localToWorld(wrists[i].set(0,-.32,0));shin.localToWorld(feet[i].set(0,-.41,0))
-  }
-  body.localToWorld(eyes.set(0,1.62,.13))
- }}
+import {runner,loadSuit} from './silkrunner.js';
+function silkActor(data){
+  return runner(data,{Group:DM, Vector3:V, Quaternion:Qr, Bone:wd1, Skeleton:jJ,
+    SkinnedMesh:J31, Geometry:_0, Attribute:vo, Material:IG1, Mesh:H0, Sphere:kB});
 }
 async function localScene(progress,low,textures){
  for(const [key,tex] of Object.entries(textures)){
@@ -214272,7 +214269,7 @@ async function localScene(progress,low,textures){
   g.addColorStop(0,'#18152f');g.addColorStop(.48,'#ff5367');g.addColorStop(.7,'#ffce94');g.addColorStop(1,'#ffe998');
   ctx.fillStyle=g;ctx.fillRect(0,0,512,512);tex.image=c;tex.colorSpace=kk;tex.needsUpdate=true
  }
- progress(1);return {asset:{}}
+ const asset=await loadSuit();progress(1);return {asset}
 }
 
 function KAo(t, o, e) {
@@ -214280,7 +214277,7 @@ function KAo(t, o, e) {
         scene: n,
         u: s,
         camera: i
-    } = t, a = new Map, r = (I, A, T) => (a.has(I) || a.set(I, silkActor()), a.get(I));
+    } = t, a = new Map, r = (I, A, T) => (a.has(I) || a.set(I, silkActor(A)), a.get(I));
     let c = e ?.id || "rook",
         f = r(c, e ?.asset || o, e ?.look);
     n.add(f.root);
@@ -214386,7 +214383,7 @@ function KAo(t, o, e) {
             view: {
                 yaw: 0,
                 pitch: .85,
-                zoom: 6.1
+                zoom: 5.25
             }
         }), m.summit = !0
     }
@@ -214697,10 +214694,11 @@ function dPo(t) {
       <div class="cue">
         <div class="keys">
           <span>${DL("WASD")} Move</span>
-          <span>${DL("Shift")} Sprint</span>
+          <span>${DL("Shift")} Sprint / Pull</span>
           <span>${DL("E")} Hold to swing</span>
           <span>${DL("Space")} Jump</span>
           <span>${DL("Q")} Dive</span>
+          <span class="roomy">${DL("F")} / ${DL("B")} Flips</span>
 
           <span class="menu-key">${DL("Esc")} Menu</span>
         </div>
@@ -215368,7 +215366,8 @@ const RPo = {
         Slash: "togglePause",
         KeyR: "reset",
         KeyV: "reset",
-        KeyF: "face",
+        KeyF: "frontFlip",
+        KeyB: "backFlip",
         KeyT: "face",
         KeyH: "hide"
     },
@@ -217826,6 +217825,8 @@ function cRo(t, o, e) {
             leaderboard() {
                 d.available && (M.showing ? (M.back(), h && this.togglePause()) : (h = !c.paused, h && this.togglePause(), M.board(f.finished ? "results" : "menu")))
             },
+            frontFlip() { if(!c.paused)o.actor.trick(1) },
+            backFlip() { if(!c.paused)o.actor.trick(-1) },
             face() {
                 c.paused || o.lens.face()
             },
